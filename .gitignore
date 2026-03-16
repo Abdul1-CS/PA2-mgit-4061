@@ -1,0 +1,21 @@
+# Compiled binaries
+mgit
+*.out
+*.exe
+
+# Object files
+*.o
+*.a
+*.so
+
+# Build folders
+build/
+bin/
+
+# Editor
+.vscode/
+
+# mgit runtime data
+.mgit/
+
+
