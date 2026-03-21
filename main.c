@@ -86,8 +86,7 @@ void mgit_init()
         perror("Error when creating HEAD");
         exit(1);
     }
-    fd = write(fd, "0", 1);
-    if (fd == -1)
+    if (write(fd, "0", 1) == -1)
     {
         perror("Error when writing to HEAD");
         exit(1);
