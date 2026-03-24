@@ -1,4 +1,5 @@
 #include "mgit.h"
+#include <errno.h>
 
 // Helper: Check if a path exists in the target snapshot
 int path_in_snapshot(Snapshot* snap, const char* path)
@@ -84,7 +85,7 @@ void mgit_restore(const char* id_str)
     // 3. For each block in curr->chunks, call read_blob_from_vault() to write the data back to disk.
      while (curr) {
         if(curr->is_directory && strcmp(curr->path,".") !=0){
-            if(mkdir(curr->path,0755) == -1){
+            if(mkdir(curr->path,0755) == -1 && errno != EEXIST){
                 perror("Error while creating the directory: ");exit(1);
             }
         }

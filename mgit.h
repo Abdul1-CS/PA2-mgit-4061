@@ -55,12 +55,14 @@ void mgit_restore(const char* id_str); // NEW: Restore Command
 
 // Crawler
 FileEntry* build_file_list_bfs(const char* root, FileEntry* prev_snap_files);
+FileEntry* find_in_current_by_inode(FileEntry* head, ino_t inode);
 void free_file_list(FileEntry* head);
 void compute_hash(const char* path, uint8_t* output); // Exposed for Integrity Check
 
 // Storage
 void store_snapshot_to_disk(Snapshot* snap);
 Snapshot* load_snapshot_from_disk(uint32_t id);
+void free_snapshot(Snapshot* snap);
 void write_blob_to_vault(const char* filepath, BlockTable* block);
 void read_blob_from_vault(uint64_t offset, uint32_t size, int out_fd);
 

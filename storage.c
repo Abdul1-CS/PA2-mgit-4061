@@ -1,6 +1,5 @@
 #include "mgit.h"
 #include <errno.h>
-#include <zstd.h>
 
 // --- Helper Functions ---
 uint32_t get_current_head()
@@ -332,8 +331,8 @@ void mgit_snapshot(const char *msg)
     FileEntry *curr = new_file_states;
     while (curr)
     {
-        if (!curr->is_directory && curr->num_blocks > 0 && curr->chunks != NULL && curr->chunks->physical_offset == 0)
-        { // its a file but offset size = 0
+        if (!curr->is_directory && curr->num_blocks > 0 && curr->chunks == NULL)
+        { // new or changed file — needs to be written to vault
             BlockTable *block = malloc(sizeof(BlockTable) * curr->num_blocks);
             if (block == NULL)
             {
@@ -395,4 +394,51 @@ void mgit_snapshot(const char *msg)
     // TODO: 5. Free memory.
     free_snapshot(prev_snapshot);
     free_file_list(new_file_states);
+}
+
+
+static void print_entries(FileEntry *curr)
+{
+    while (curr) {
+        if (curr->is_directory) {
+            printf("D|%s|%lld|0|\n", curr->path, (long long)curr->size);
+        } else {
+            if (curr->num_blocks > 0 && curr->chunks != NULL) {
+                printf("F|%s|%lld|%d|%llu:%u\n",
+                       curr->path, (long long)curr->size, curr->num_blocks,
+                       (unsigned long long)curr->chunks[0].physical_offset,
+                       curr->chunks[0].compressed_size);
+            } else {
+                printf("F|%s|%lld|%d|\n",
+                       curr->path, (long long)curr->size, curr->num_blocks);
+            }
+        }
+        curr = curr->next;
+    }
+}
+
+void mgit_show(const char* id_str)
+{
+    if (id_str == NULL) {
+        //crawl against HEAD
+        uint32_t head_id = get_current_head();
+        Snapshot *prev_snap = (head_id > 0) ? load_snapshot_from_disk(head_id) : NULL;
+        FileEntry *prev_files = prev_snap ? prev_snap->files : NULL;
+
+        printf("=== LIVE VIEW ===\n");
+        FileEntry *files = build_file_list_bfs(".", prev_files);
+        print_entries(files);
+        free_file_list(files);
+        if (prev_snap) free_snapshot(prev_snap);
+    } else {
+        uint32_t id = (uint32_t)atoi(id_str);
+        Snapshot *snap = load_snapshot_from_disk(id);
+        if (!snap) {
+            fprintf(stderr, "Error: Snapshot %u not found\n", id);
+            exit(1);
+        }
+        printf("=== SNAPSHOT %u: %s ===\n", snap->snapshot_id, snap->message);
+        print_entries(snap->files);
+        free_snapshot(snap);
+    }
 }
